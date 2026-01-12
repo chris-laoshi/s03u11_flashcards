@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Step 3 Unit 11</title>
+
+  <!-- Patrick Hand font -->
+  <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{
+      font-family: ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial;
+      background: linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      padding:20px;
+    }
+    .container{width:100%;max-width:560px}
+    .header{text-align:center;color:#fff;margin-bottom:18px}
+    .header h1{font-size:26px;margin:0 0 6px}
+    .card-counter{color:rgba(255,255,255,.9);font-size:14px}
+
+    .flashcard{
+      perspective:1000px;
+      cursor:pointer;
+      margin:14px 0;
+      width:min(85vw,480px);
+      aspect-ratio:1/1;
+    }
+    .flashcard-inner{
+      position:relative;
+      width:100%;
+      height:100%;
+      transform-style:preserve-3d;
+      transition:transform .6s cubic-bezier(.2,.8,.2,1);
+    }
+    .flashcard.flipped .flashcard-inner{transform:rotateY(180deg)}
+
+    .flashcard-face{
+      position:absolute;
+      inset:0;
+      backface-visibility:hidden;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      border-radius:16px;
+      overflow:hidden;
+      box-shadow:0 10px 30px rgba(0,0,0,.28);
+    }
+    .flashcard-front{
+      background:#fff;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    .flashcard-front img{
+      width:100%;
+      height:100%;
+      object-fit:contain;
+      background:#fff;
+    }
+
+    .flashcard-back{
+      background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+      color:#fff;
+      transform:rotateY(180deg);
+      padding:28px;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      font-family:'Patrick Hand',cursive;
+    }
+
+    .flashcard-text{
+      display:flex;
+      flex-direction:column;
+      gap:22px;
+      text-align:center;
+      flex-grow:1;
+      justify-content:center;
+    }
+
+    .phrase{
+      font-size:50px;
+      font-weight:400;
+      line-height:1.2;
+    }
+
+    .audio-control{
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      gap:12px;
+      background:rgba(255,255,255,.2);
+      padding:12px;
+      border-radius:10px;
+      margin-top:12px;
+    }
+    audio{width:220px;height:34px}
+    .audio-label{font-size:14px;opacity:.9}
+
+    .flip-hint{
+      text-align:center;
+      color:rgba(255,255,255,.85);
+      font-size:14px;
+      margin-top:8px;
+    }
+
+    .controls{
+      display:flex;
+      gap:14px;
+      justify-content:center;
+      margin-top:16px;
+      flex-wrap:wrap;
+      position:sticky;
+      bottom:18px;
+    }
+    button{
+      background:#ffffffcc;
+      color:#222;
+      border:none;
+      padding:16px 26px;
+      border-radius:32px;
+      font-size:17px;
+      font-weight:700;
+      cursor:pointer;
+      min-height:52px;
+      box-shadow:0 5px 15px rgba(0,0,0,.2);
+      transition:transform .2s,box-shadow .2s;
+    }
+    button:hover{
+      transform:translateY(-2px);
+      box-shadow:0 8px 20px rgba(0,0,0,.3);
+    }
+    button:active{transform:translateY(0)}
+    .prev-btn,.next-btn,.shuffle-btn{
+      background:rgba(255,255,255,.3);
+      color:#fff;
+    }
+
+    @media (max-width:600px){
+      .header h1{font-size:24px}
+      .phrase{font-size:38px}
+      audio{width:180px}
+      button{
+        font-size:16px;
+        padding:14px 22px;
+        min-height:50px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Step 3 Unit 11</h1>
+      <div class="card-counter">
+        Card <span id="current">1</span> of <span id="total">7</span>
+      </div>
+    </div>
+
+    <div class="flashcard" id="flashcard">
+      <div class="flashcard-inner">
+        <div class="flashcard-face flashcard-front">
+          <img id="cardImage" src="" alt="flashcard image" crossorigin="anonymous">
+        </div>
+        <div class="flashcard-face flashcard-back">
+          <div class="flashcard-text" id="phraseContainer"></div>
+          <div class="audio-control">
+            <span class="audio-label">🔊</span>
+            <audio id="cardAudio" controls crossorigin="anonymous">
+              <source type="audio/mpeg">
+              Your browser does not support the audio element.
+            </audio>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flip-hint">Tap card to flip</div>
+
+    <div class="controls">
+      <button class="prev-btn" onclick="previousCard()">← Previous</button>
+      <button class="next-btn" onclick="nextCard()">Next →</button>
+      <button class="shuffle-btn" onclick="shuffleCards()">Shuffle 🔀</button>
+    </div>
+  </div>
+
+  <script>
+    let cards = [
+      {
+        image: 'https://i.postimg.cc/YqTrJ3YY/dance.webp',
+        audio: 'https://res.cloudinary.com/dugvo3tsb/video/upload/v1768234568/dance_d8yxdg.mp3',
+        phrases: ['dance']
+      },
+      {
+        image: 'https://i.postimg.cc/m2KL0wCY/eat-a-snack.webp',
+        audio: 'https://res.cloudinary.com/dugvo3tsb/video/upload/v1768234568/eat_a_snack_engawl.mp3',
+        phrases: ['eat a snack']
+      },
+      {
+        image: 'https://i.postimg.cc/X7tjT8dg/have-a-party.webp',
+        audio: 'https://res.cloudinary.com/dugvo3tsb/video/upload/v1768234568/have_a_party_wkgd4l.mp3',
+        phrases: ['have a party']
+      },
+      {
+        image: 'https://i.postimg.cc/qMWJ9LyQ/listen-to-the-radio.webp',
+        audio: 'https://res.cloudinary.com/dugvo3tsb/video/upload/v1768234568/listen_to_the_radio_h9sv6w.mp3',
+        phrases: ['listen to the radio']
+      },
+      {
+        image: 'https://i.postimg.cc/4Njfr5V8/rest.webp',
+        audio: 'https://res.cloudinary.com/dugvo3tsb/video/upload/v1768234570/rest_bbaye6.mp3',
+        phrases: ['rest']
+      },
+      {
+        image: 'https://i.postimg.cc/65FWD0nf/run.webp',
+        audio: 'https://res.cloudinary.com/dugvo3tsb/video/upload/v1768234569/run_tpve5x.mp3',
+        phrases: ['run']
+      },
+      {
+        image: 'https://i.postimg.cc/dtgszBrG/talk-with-friends.webp',
+        audio: 'https://res.cloudinary.com/dugvo3tsb/video/upload/v1768234568/talk_with_friends_q2xfwn.mp3',
+        phrases: ['talk with friends']
+      }
+    ];
+
+    (function preloadImages(){
+      cards.forEach(c => {
+        const img = new Image();
+        img.src = c.image;
+      });
+    })();
+
+    let currentCard = 0;
+
+    function loadCard(index){
+      const card = cards[index];
+      const img = document.getElementById('cardImage');
+      const audio = document.getElementById('cardAudio');
+      const phraseContainer = document.getElementById('phraseContainer');
+
+      img.src = '';
+      audio.src = '';
+      phraseContainer.innerHTML = '';
+
+      setTimeout(() => {
+        img.src = card.image;
+        audio.src = card.audio;
+        audio.load();
+      }, 50);
+
+      card.phrases.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'phrase';
+        div.textContent = p;
+        phraseContainer.appendChild(div);
+      });
+
+      document.getElementById('current').textContent = index + 1;
+      document.getElementById('total').textContent = cards.length;
+      document.getElementById('flashcard').classList.remove('flipped');
+    }
+
+    document.getElementById('flashcard').addEventListener('click', function () {
+      this.classList.toggle('flipped');
+    });
+
+    function nextCard(){
+      currentCard = (currentCard + 1) % cards.length;
+      loadCard(currentCard);
+    }
+
+    function previousCard(){
+      currentCard = (currentCard - 1 + cards.length) % cards.length;
+      loadCard(currentCard);
+    }
+
+    function shuffleCards(){
+      cards.sort(() => Math.random() - 0.5);
+      currentCard = 0;
+      loadCard(currentCard);
+    }
+
+    loadCard(0);
+  </script>
+</body>
+</html>
